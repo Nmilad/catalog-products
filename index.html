@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f5"><meta name="description" content="گالری آنلاین محصولات">
+<title>گالری محصولات</title>
+<style>
+:root{--bg:#f7f7f5;--ink:#20221f;--muted:#777;--line:#e7e7e2;--card:#fff;--accent:#20221f;--cols:2;--imgw:100%}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#fffffff2;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}
+.top{max-width:1200px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:800;font-size:17px}.sub{font-size:11px;color:var(--muted);margin-top:4px}.actions{display:flex;gap:7px;flex-wrap:wrap}
+button{font:inherit;border:1px solid #deded8;background:#fff;color:var(--ink);padding:9px 12px;border-radius:10px;cursor:pointer;font-size:12px}button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button:active{transform:scale(.98)}
+.panel{max-width:1200px;margin:12px auto 0;padding:0 14px;display:none}.panel.show{display:block}.panel-inner{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}.control{display:flex;gap:8px;align-items:center;font-size:12px}.control input{width:110px;accent-color:#222}.hint{font-size:11px;color:var(--muted);width:100%;line-height:1.8}
+main{max-width:1200px;margin:18px auto;padding:0 12px 40px}.status{font-size:11px;color:var(--muted);margin:0 3px 12px}.gallery{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:12px}.item{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}.item img{display:block;width:100%;height:auto;aspect-ratio:595/842;object-fit:contain;background:#fff}.item-foot{padding:7px 9px;display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:10px}.move{display:none;gap:4px}.editing .move{display:flex}.move button{padding:5px 8px;border-radius:7px}.editing .item{outline:1px dashed #aaa;outline-offset:1px}.empty{padding:50px;text-align:center;color:var(--muted)}
+@media(min-width:700px){.gallery{gap:16px}.item{border-radius:14px}.item-foot{padding:9px 12px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><div class="brand">گالری محصولات</div><div class="sub" id="counter">در حال بارگذاری تصاویر…</div></div><div class="actions"><button id="editBtn">تنظیم گالری</button><button id="shareBtn" class="primary">کپی لینک گالری</button></div></div></header>
+<section class="panel" id="panel"><div class="panel-inner">
+<label class="control">ستون‌ها <input id="cols" type="range" min="1" max="5" value="2"><b id="colsVal">۲</b></label>
+<label class="control">اندازه نمایش <input id="size" type="range" min="1" max="5" value="3"><b id="sizeVal">متوسط</b></label>
+<button id="reverseBtn">معکوس کردن ترتیب</button><button id="resetBtn">بازگشت به ترتیب اولیه</button>
+<div class="hint">برای جابه‌جایی، از دکمه‌های بالا و پایین زیر هر تصویر استفاده کنید. پس از پایان، «کپی لینک گالری» را بزنید و همان لینک را برای مشتری بفرستید. تنظیمات داخل لینک ذخیره می‌شوند.</div>
+</div></section>
+<main><div class="status" id="status">نمایش تصاویر از انتهای فایل به ابتدای آن</div><div class="gallery" id="gallery"></div></main>
+<script>
+const TOTAL=707;
+const fa=n=>new Intl.NumberFormat('fa-IR').format(n);
+const defaultOrder=()=>Array.from({length:TOTAL},(_,i)=>TOTAL-i);
+let state={order:defaultOrder(),cols:2,size:3};
+const gallery=document.getElementById('gallery'),panel=document.getElementById('panel');
+function readHash(){try{if(location.hash.length>1){const raw=decodeURIComponent(location.hash.slice(1));const parsed=JSON.parse(decodeURIComponent(escape(atob(raw))));if(Array.isArray(parsed.order)&&parsed.order.length===TOTAL&&parsed.order.every(n=>Number.isInteger(n)&&n>=1&&n<=TOTAL)&&new Set(parsed.order).size===TOTAL){state={order:parsed.order,cols:Math.min(5,Math.max(1,parsed.cols||2)),size:Math.min(5,Math.max(1,parsed.size||3))}}}}catch(e){console.warn('Invalid gallery settings; using defaults')}}
+function encode(){const bytes=unescape(encodeURIComponent(JSON.stringify(state)));return btoa(bytes)}
+function apply(){document.documentElement.style.setProperty('--cols',state.cols);const maxWidths=[100,90,78,65,52];document.documentElement.style.setProperty('--imgw',maxWidths[state.size-1]+'%');document.getElementById('cols').value=state.cols;document.getElementById('colsVal').textContent=fa(state.cols);document.getElementById('size').value=state.size;document.getElementById('sizeVal').textContent=['خیلی بزرگ','بزرگ','متوسط','کوچک','خیلی کوچک'][state.size-1];document.getElementById('counter').textContent=fa(TOTAL)+' تصویر محصول';document.getElementById('status').textContent=state.order[0]===TOTAL?'نمایش تصاویر از انتهای فایل به ابتدای آن':'ترتیب تصاویر سفارشی';}
+function move(index,delta){const target=index+delta;if(target<0||target>=state.order.length)return;[state.order[index],state.order[target]]=[state.order[target],state.order[index]];render()}
+function render(){apply();gallery.innerHTML='';const frag=document.createDocumentFragment();state.order.forEach((page,index)=>{const card=document.createElement('article');card.className='item';const img=document.createElement('img');img.loading=index<8?'eager':'lazy';img.decoding='async';img.alt='تصویر محصول، صفحه '+page;img.src='assets/pages/'+String(page).padStart(4,'0')+'.webp';img.style.width='var(--imgw)';img.style.margin='auto';const foot=document.createElement('div');foot.className='item-foot';const label=document.createElement('span');label.textContent='تصویر '+fa(index+1);const controls=document.createElement('div');controls.className='move';const up=document.createElement('button');up.textContent='↑';up.title='انتقال به بالا';up.onclick=()=>move(index,-1);const down=document.createElement('button');down.textContent='↓';down.title='انتقال به پایین';down.onclick=()=>move(index,1);controls.append(up,down);foot.append(label,controls);card.append(img,foot);frag.append(card)});gallery.append(frag);gallery.classList.toggle('editing',panel.classList.contains('show'));}
+document.getElementById('editBtn').onclick=()=>{panel.classList.toggle('show');gallery.classList.toggle('editing',panel.classList.contains('show'));document.getElementById('editBtn').textContent=panel.classList.contains('show')?'بستن تنظیمات':'تنظیم گالری'};
+document.getElementById('cols').oninput=e=>{state.cols=+e.target.value;apply()};document.getElementById('size').oninput=e=>{state.size=+e.target.value;apply()};
+document.getElementById('reverseBtn').onclick=()=>{state.order.reverse();render()};document.getElementById('resetBtn').onclick=()=>{state.order=defaultOrder();state.cols=2;state.size=3;render()};
+document.getElementById('shareBtn').onclick=async()=>{const url=location.href.split('#')[0]+'#'+encode();try{await navigator.clipboard.writeText(url);document.getElementById('shareBtn').textContent='لینک کپی شد';setTimeout(()=>document.getElementById('shareBtn').textContent='کپی لینک گالری',1800)}catch(e){prompt('این لینک را کپی کنید:',url)}};
+readHash();render();
+</script>
+</body></html>
